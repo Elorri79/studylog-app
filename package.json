@@ -1,0 +1,21 @@
+{
+  "name": "studylog-app",
+  "version": "1.0.0",
+  "description": "App de seguimiento de estudio con racha, registro de sesiones y estadísticas",
+  "scripts": {
+    "dev": "npx cap open android",
+    "build": "echo 'Web app ya está en src/index.html'",
+    "build:web": "cp src/index.html www/index.html",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "apk": "./scripts/build-apk.sh"
+  },
+  "keywords": ["study", "tracker", "pwa", "android"],
+  "author": "Elorri79",
+  "license": "MIT",
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  }
+}

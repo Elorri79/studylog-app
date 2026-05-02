@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0e1a">
+<title>StudyLog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --border: #1e2d45;
+    --amber: #f59e0b;
+    --amber-dim: #92600a;
+    --amber-glow: rgba(245,158,11,0.15);
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --text-muted: #334155;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --purple: #8b5cf6;
+    --radius: 14px;
+    --nav-h: 68px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ── Scrollable content area ── */
+  #app {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: calc(var(--nav-h) + 12px);
+    scroll-behavior: smooth;
+  }
+  #app::-webkit-scrollbar { display: none; }
+
+  /* ── Header ── */
+  .page-header {
+    padding: 20px 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-title { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .page-subtitle { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: var(--amber);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: #000; letter-spacing: -1px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Bottom Nav ── */
+  nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    height: var(--nav-h);
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px;
+    background: none; border: none; cursor: pointer;
+    color: var(--text-dim);
+    font-family: 'Sora', sans-serif;
+    font-size: 10px; font-weight: 500;
+    transition: color .2s;
+    padding: 8px 0;
+  }
+  .nav-btn .nav-icon { font-size: 22px; line-height: 1; transition: transform .2s; }
+  .nav-btn.active { color: var(--amber); }
+  .nav-btn.active .nav-icon { transform: translateY(-2px); }
+
+  /* ── Page sections ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 12px 16px 0;
+  }
+  .card-title {
+    font-size: 10px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text-dim); margin-bottom: 12px;
+  }
+
+  /* ── Stat grid ── */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 16px 0; }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent, var(--amber));
+  }
+  .stat-label { font-size: 10px; color: var(--text-dim); font-weight: 500; letter-spacing: .5px; }
+  .stat-value { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--accent, var(--amber)); line-height: 1; font-family: 'JetBrains Mono', monospace; }
+  .stat-sub { font-size: 10px; color: var(--text-dim); margin-top: 4px; }
+
+  /* ── Chart containers ── */
+  .chart-wrap { position: relative; height: 180px; margin-top: 4px; }
+  .chart-wrap-tall { position: relative; height: 220px; margin-top: 4px; }
+
+  /* ── Subject pills ── */
+  .subject-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 20px; padding: 5px 12px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: all .2s;
+  }
+  .subject-pill.selected { border-color: var(--amber); background: var(--amber-glow); color: var(--amber); }
+  .pill-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Forms ── */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: var(--text-dim); margin-bottom: 6px; letter-spacing: .5px; text-transform: uppercase; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: 14px; padding: 12px 14px;
+    outline: none; transition: border-color .2s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--amber); }
+  .field textarea { resize: none; height: 80px; }
+  .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='%2364748b'%3E%3Cpath d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  /* Duration picker */
+  .duration-row { display: flex; gap: 8px; }
+  .duration-row .field { flex: 1; }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%; padding: 14px;
+    background: var(--amber); color: #000;
+    border: none; border-radius: 12px;
+    font-family: 'Sora', sans-serif;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s, transform .1s;
+    letter-spacing: .3px;
+  }
+  .btn:active { opacity: .85; transform: scale(.98); }
+  .btn-ghost {
+    background: transparent; color: var(--amber);
+    border: 1px solid var(--amber);
+  }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-sm { padding: 8px 16px; width: auto; font-size: 12px; border-radius: 8px; }
+
+  /* ── Session history list ── */
+  .session-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 8px 16px 0;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .session-color { width: 4px; border-radius: 4px; align-self: stretch; min-height: 44px; flex-shrink: 0; }
+  .session-body { flex: 1; min-width: 0; }
+  .session-subject { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-meta { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+  .session-duration { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--amber); white-space: nowrap; }
+  .session-notes { font-size: 11px; color: var(--text-dim); margin-top: 5px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-del { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 4px; flex-shrink: 0; }
+  .session-del:active { color: var(--red); }
+
+  /* ── Subject list ── */
+  .subject-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 8px 16px 0;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: border-color .2s;
+  }
+  .subject-item:active { border-color: var(--amber); }
+  .subject-color-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .subject-name { flex: 1; font-weight: 600; font-size: 14px; }
+  .subject-stats { font-size: 11px; color: var(--text-dim); text-align: right; }
+  .subject-del { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; padding: 4px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 200;
+    display: none; align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 36px;
+    width: 100%;
+    animation: slideUp .25s ease-out;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 4px; margin: 0 auto 18px; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+
+  /* ── Color picker ── */
+  .color-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .color-swatch {
+    width: 32px; height: 32px; border-radius: 50%;
+    cursor: pointer; border: 3px solid transparent;
+    transition: border-color .15s, transform .15s;
+  }
+  .color-swatch.selected { border-color: #fff; transform: scale(1.1); }
+
+  /* ── Streak widget ── */
+  .streak-bar { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .streak-day { width: 26px; height: 26px; border-radius: 6px; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 8px; color: var(--text-dim); flex-direction: column; gap: 1px; }
+  .streak-day.studied { background: var(--amber-glow); border-color: var(--amber-dim); }
+  .streak-day.today { border-color: var(--amber); }
+  .streak-day-label { font-size: 7px; }
+
+  /* ── Filter row ── */
+  .filter-row { display: flex; gap: 8px; padding: 12px 16px 0; overflow-x: auto; }
+  .filter-row::-webkit-scrollbar { display: none; }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text-dim); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; line-height: 1.6; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: calc(var(--nav-h) + 16px); left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--green); color: #fff;
+    padding: 10px 20px; border-radius: 24px;
+    font-size: 13px; font-weight: 600;
+    opacity: 0; transition: all .3s; z-index: 999;
+    white-space: nowrap; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--red); }
+
+  /* ── Section spacing ── */
+  .section-pad { padding: 12px 16px 0; }
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+
+  /* ── Ranking list ── */
+  .rank-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .rank-item:last-child { border-bottom: none; }
+  .rank-num { font-size: 11px; font-weight: 700; color: var(--text-dim); width: 18px; text-align: center; font-family: 'JetBrains Mono', monospace; }
+  .rank-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .rank-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .rank-val { font-size: 13px; font-weight: 700; color: var(--amber); font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Week selector ── */
+  .week-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .week-nav button { background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-radius: 8px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .week-label { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+
+  /* Intro screen */
+  .intro { padding: 32px 24px; text-align: center; }
+  .intro-logo { font-size: 64px; margin-bottom: 16px; }
+  .intro-title { font-size: 28px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+  .intro-title span { color: var(--amber); }
+  .intro-sub { color: var(--text-dim); font-size: 14px; line-height: 1.6; margin-bottom: 32px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Dashboard</div>
+        <div class="page-subtitle" id="dash-date"></div>
+      </div>
+      <div class="logo-mark">SL</div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card" style="--accent:var(--amber)">
+        <div class="stat-label">HOY</div>
+        <div class="stat-value" id="stat-today">0h</div>
+        <div class="stat-sub" id="stat-today-sessions">0 sesiones</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--green)">
+        <div class="stat-label">ESTA SEMANA</div>
+        <div class="stat-value" id="stat-week">0h</div>
+        <div class="stat-sub" id="stat-week-days">0 días</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--blue)">
+        <div class="stat-label">ESTE MES</div>
+        <div class="stat-value" id="stat-month">0h</div>
+        <div class="stat-sub" id="stat-month-sessions">0 sesiones</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--purple)">
+        <div class="stat-label">RACHA</div>
+        <div class="stat-value" id="stat-streak">0d</div>
+        <div class="stat-sub" id="stat-streak-sub">días seguidos</div>
+      </div>
+    </div>
+
+    <!-- Weekly chart -->
+    <div class="card">
+      <div class="card-title">ÚLTIMOS 7 DÍAS</div>
+      <div id="week-nav-wrap" class="week-nav">
+        <button id="week-prev">‹</button>
+        <div class="week-label" id="week-label-txt">Esta semana</div>
+        <button id="week-next">›</button>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart-week"></canvas>
+      </div>
+    </div>
+
+    <!-- Subject distribution -->
+    <div class="card">
+      <div class="card-title">POR ASIGNATURA</div>
+      <div id="subject-rank-list"></div>
+    </div>
+
+    <!-- Streak calendar -->
+    <div class="card">
+      <div class="card-title">ACTIVIDAD · ÚLTIMOS 28 DÍAS</div>
+      <div class="streak-bar" id="streak-bar"></div>
+    </div>
+
+    <!-- Donut chart -->
+    <div class="card">
+      <div class="card-title">DISTRIBUCIÓN TOTAL</div>
+      <div class="chart-wrap">
+        <canvas id="chart-donut"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG SESSION -->
+  <div id="page-log" class="page">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Registrar</div>
+        <div class="page-subtitle">Nueva sesión de estudio</div>
+      </div>
+      <div class="logo-mark">SL</div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label>Asignatura</label>
+        <select id="log-subject">
+          <option value="">— Selecciona una asignatura —</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Fecha</label>
+        <input type="date" id="log-date">
+      </div>
+
+      <div class="duration-row">
+        <div class="field">
+          <label>Horas</label>
+          <input type="number" id="log-hours" min="0" max="24" placeholder="0" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Minutos</label>
+          <input type="number" id="log-minutes" min="0" max="59" placeholder="30" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Notas (opcional)</label>
+        <textarea id="log-notes" placeholder="¿Qué has estudiado? Temas, capítulos, ejercicios…"></textarea>
+      </div>
+
+      <button class="btn" onclick="saveSession()">Guardar sesión ✓</button>
+    </div>
+
+    <!-- Quick subject add -->
+    <div class="card mt12">
+      <div class="card-title">¿NO ENCUENTRAS TU ASIGNATURA?</div>
+      <button class="btn btn-ghost btn-sm" onclick="openAddSubject()">+ Añadir asignatura</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="page-history" class="page">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Historial</div>
+        <div class="page-subtitle" id="history-count"></div>
+      </div>
+      <div class="logo-mark">SL</div>
+    </div>
+
+    <div class="filter-row" id="filter-row">
+      <div class="subject-pill selected" data-filter="all" onclick="setFilter('all',this)">Todas</div>
+    </div>
+
+    <div id="history-list"></div>
+  </div>
+
+  <!-- SUBJECTS -->
+  <div id="page-subjects" class="page">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Asignaturas</div>
+        <div class="page-subtitle" id="subjects-count"></div>
+      </div>
+      <div class="logo-mark">SL</div>
+    </div>
+
+    <div class="section-pad">
+      <button class="btn" onclick="openAddSubject()">+ Nueva asignatura</button>
+    </div>
+
+    <div id="subject-list"></div>
+  </div>
+</div>
+
+<!-- Bottom nav -->
+<nav>
+  <button class="nav-btn active" data-page="dashboard" onclick="switchPage('dashboard',this)">
+    <span class="nav-icon">📊</span>
+    <span>Dashboard</span>
+  </button>
+  <button class="nav-btn" data-page="log" onclick="switchPage('log',this)">
+    <span class="nav-icon">➕</span>
+    <span>Registrar</span>
+  </button>
+  <button class="nav-btn" data-page="history" onclick="switchPage('history',this)">
+    <span class="nav-icon">📋</span>
+    <span>Historial</span>
+  </button>
+  <button class="nav-btn" data-page="subjects" onclick="switchPage('subjects',this)">
+    <span class="nav-icon">📚</span>
+    <span>Asignaturas</span>
+  </button>
+</nav>
+
+<!-- Modal: Add/Edit Subject -->
+<div class="modal-overlay" id="modal-subject" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-subject-title">Nueva asignatura</div>
+    <input type="hidden" id="edit-subject-id">
+    <div class="field">
+      <label>Nombre</label>
+      <input type="text" id="new-subject-name" placeholder="Ej: Matemáticas, Inglés, Física…" maxlength="40">
+    </div>
+    <div class="field">
+      <label>Emoji (opcional)</label>
+      <input type="text" id="new-subject-emoji" placeholder="📖" maxlength="2" style="font-size:20px;text-align:center;">
+    </div>
+    <div class="field">
+      <label>Color</label>
+      <div class="color-grid" id="color-grid"></div>
+    </div>
+    <button class="btn" onclick="saveSubject()">Guardar asignatura</button>
+    <div style="height:10px"></div>
+    <button id="modal-delete-btn" class="btn btn-ghost btn-danger" style="display:none" onclick="deleteSubjectModal()">Eliminar asignatura</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA LAYER
+// ═══════════════════════════════════════════════
+
+const COLORS = [
+  '#f59e0b','#10b981','#3b82f6','#8b5cf6','#ef4444',
+  '#06b6d4','#f97316','#ec4899','#84cc16','#a78bfa',
+  '#14b8a6','#fb923c','#e879f9','#4ade80','#60a5fa'
+];
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+let subjects = load('sl_subjects', []);
+let sessions = load('sl_sessions', []);
+
+function saveAll() {
+  save('sl_subjects', subjects);
+  save('sl_sessions', sessions);
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function getSubject(id) { return subjects.find(s => s.id === id); }
+
+function fmtDuration(mins) {
+  if (mins < 60) return mins + 'm';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function fmtDate(d) {
+  const opts = { weekday:'short', day:'numeric', month:'short' };
+  return new Date(d + 'T00:00:00').toLocaleDateString('es-ES', opts);
+}
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function weekStart(offset = 0) {
+  const d = new Date();
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1 + offset * 7);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function totalMinutes(list) { return list.reduce((a,s) => a + s.duration, 0); }
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+
+let currentPage = 'dashboard';
+
+function switchPage(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+  currentPage = page;
+  document.getElementById('app').scrollTop = 0;
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'log') renderLogForm();
+  if (page === 'history') renderHistory();
+  if (page === 'subjects') renderSubjects();
+}
+
+// ═══════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════
+
+let chartWeek = null, chartDonut = null;
+let weekOffset = 0;
+
+function renderDashboard() {
+  const t = today();
+  document.getElementById('dash-date').textContent =
+    new Date().toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  // Stats
+  const todaySessions = sessions.filter(s => s.date === t);
+  const todayMins = totalMinutes(todaySessions);
+  document.getElementById('stat-today').textContent = fmtDuration(todayMins);
+  document.getElementById('stat-today-sessions').textContent = todaySessions.length + ' sesion' + (todaySessions.length !== 1 ? 'es' : '');
+
+  const ws = weekStart(0);
+  const weekSessions = sessions.filter(s => s.date >= ws && s.date <= t);
+  const weekMins = totalMinutes(weekSessions);
+  const weekDays = [...new Set(weekSessions.map(s => s.date))].length;
+  document.getElementById('stat-week').textContent = fmtDuration(weekMins);
+  document.getElementById('stat-week-days').textContent = weekDays + ' día' + (weekDays !== 1 ? 's' : '');
+
+  const monthStr = t.slice(0,7);
+  const monthSessions = sessions.filter(s => s.date.startsWith(monthStr));
+  const monthMins = totalMinutes(monthSessions);
+  document.getElementById('stat-month').textContent = fmtDuration(monthMins);
+  document.getElementById('stat-month-sessions').textContent = monthSessions.length + ' sesion' + (monthSessions.length !== 1 ? 'es' : '');
+
+  // Streak
+  const streak = calcStreak();
+  document.getElementById('stat-streak').textContent = streak + 'd';
+
+  renderWeekChart();
+  renderSubjectRanking();
+  renderStreakBar();
+  renderDonutChart();
+
+  document.getElementById('week-prev').onclick = () => { weekOffset--; renderWeekChart(); };
+  document.getElementById('week-next').onclick = () => { if(weekOffset < 0) { weekOffset++; renderWeekChart(); } };
+}
+
+function calcStreak() {
+  const studiedDays = new Set(sessions.map(s => s.date));
+  let streak = 0, d = today();
+  while (studiedDays.has(d)) { streak++; d = addDays(d, -1); }
+  return streak;
+}
+
+function renderWeekChart() {
+  const ws = weekStart(weekOffset);
+  const labels = [], data = [], colors = [];
+  const t = today();
+
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(ws, i);
+    const dayMins = totalMinutes(sessions.filter(s => s.date === day));
+    const d = new Date(day + 'T00:00:00');
+    labels.push(['L','M','X','J','V','S','D'][i]);
+    data.push(+(dayMins/60).toFixed(2));
+    colors.push(day === t ? '#f59e0b' : day > t ? 'rgba(245,158,11,0.1)' : 'rgba(245,158,11,0.45)');
+  }
+
+  const we = addDays(ws, 6);
+  const fmt = d => new Date(d+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+  document.getElementById('week-label-txt').textContent = fmt(ws) + ' – ' + fmt(we);
+  document.getElementById('week-next').style.opacity = weekOffset >= 0 ? '0.3' : '1';
+
+  const ctx = document.getElementById('chart-week').getContext('2d');
+  if (chartWeek) chartWeek.destroy();
+  chartWeek = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 6, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: ctx => fmtDuration(Math.round(ctx.raw * 60)) }
+      }},
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#64748b', font: { family:'Sora', size:11 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { family:'JetBrains Mono', size:10 }, callback: v => v+'h' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function renderSubjectRanking() {
+  const el = document.getElementById('subject-rank-list');
+  if (!subjects.length) { el.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:8px 0">Sin asignaturas todavía</div>'; return; }
+
+  const bySubject = subjects.map(s => ({
+    s, mins: totalMinutes(sessions.filter(x => x.subjectId === s.id))
+  })).filter(x => x.mins > 0).sort((a,b) => b.mins - a.mins);
+
+  if (!bySubject.length) { el.innerHTML = '<div style="color:var(--text-dim);font-size:12px;padding:8px 0">Sin sesiones registradas</div>'; return; }
+
+  const total = bySubject.reduce((a,x) => a+x.mins, 0);
+  el.innerHTML = bySubject.slice(0,6).map((x,i) => `
+    <div class="rank-item">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-dot" style="background:${x.s.color}"></div>
+      <div class="rank-name">${x.s.emoji||''} ${x.s.name}</div>
+      <div style="text-align:right">
+        <div class="rank-val">${fmtDuration(x.mins)}</div>
+        <div style="font-size:10px;color:var(--text-dim)">${Math.round(x.mins/total*100)}%</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderStreakBar() {
+  const el = document.getElementById('streak-bar');
+  const studiedDays = new Set(sessions.map(s => s.date));
+  const t = today();
+  let html = '';
+  for (let i = 27; i >= 0; i--) {
+    const d = addDays(t, -i);
+    const dd = new Date(d+'T00:00:00');
+    const isToday = d === t;
+    const studied = studiedDays.has(d);
+    const label = dd.toLocaleDateString('es-ES',{weekday:'narrow'});
+    html += `<div class="streak-day ${studied?'studied':''} ${isToday?'today':''}" title="${d}">
+      <span class="streak-day-label">${label}</span>
+      ${studied ? '•' : ''}
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderDonutChart() {
+  const ctx = document.getElementById('chart-donut').getContext('2d');
+  if (chartDonut) chartDonut.destroy();
+
+  const bySubject = subjects.map(s => ({
+    name: (s.emoji||'') + ' ' + s.name,
+    mins: totalMinutes(sessions.filter(x => x.subjectId === s.id)),
+    color: s.color
+  })).filter(x => x.mins > 0).sort((a,b) => b.mins - a.mins);
+
+  if (!bySubject.length) {
+    ctx.fillStyle = '#334155'; ctx.font = '13px Sora'; ctx.textAlign = 'center';
+    ctx.fillText('Sin datos aún', ctx.canvas.width/2, ctx.canvas.height/2);
+    return;
+  }
+
+  chartDonut = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: bySubject.map(x => x.name),
+      datasets: [{ data: bySubject.map(x => x.mins), backgroundColor: bySubject.map(x => x.color), borderWidth: 2, borderColor: '#111827' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position:'bottom', labels: { color:'#94a3b8', font:{ family:'Sora', size:11 }, padding:12, boxWidth:10 } },
+        tooltip: { callbacks: { label: ctx => ` ${fmtDuration(ctx.raw)}` } }
+      },
+      cutout: '65%'
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  LOG FORM
+// ═══════════════════════════════════════════════
+
+function renderLogForm() {
+  const sel = document.getElementById('log-subject');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Selecciona una asignatura —</option>' +
+    subjects.map(s => `<option value="${s.id}">${(s.emoji||'📖')} ${s.name}</option>`).join('');
+  if (cur) sel.value = cur;
+  if (!document.getElementById('log-date').value) {
+    document.getElementById('log-date').value = today();
+  }
+}
+
+function saveSession() {
+  const subjectId = document.getElementById('log-subject').value;
+  const date = document.getElementById('log-date').value;
+  const hours = parseInt(document.getElementById('log-hours').value) || 0;
+  const minutes = parseInt(document.getElementById('log-minutes').value) || 0;
+  const notes = document.getElementById('log-notes').value.trim();
+  const duration = hours * 60 + minutes;
+
+  if (!subjectId) { showToast('Selecciona una asignatura', true); return; }
+  if (!date) { showToast('Selecciona la fecha', true); return; }
+  if (duration <= 0) { showToast('Introduce una duración válida', true); return; }
+
+  sessions.push({ id: genId(), subjectId, date, duration, notes, createdAt: Date.now() });
+  saveAll();
+
+  document.getElementById('log-hours').value = '';
+  document.getElementById('log-minutes').value = '';
+  document.getElementById('log-notes').value = '';
+
+  showToast('Sesión guardada ✓');
+}
+
+// ═══════════════════════════════════════════════
+//  HISTORY
+// ═══════════════════════════════════════════════
+
+let activeFilter = 'all';
+
+function setFilter(id, el) {
+  activeFilter = id;
+  document.querySelectorAll('#filter-row .subject-pill').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+  renderHistoryList();
+}
+
+function renderHistory() {
+  const row = document.getElementById('filter-row');
+  const currentPills = row.querySelectorAll('[data-filter]');
+  const existingFilters = [...currentPills].map(p => p.dataset.filter);
+  
+  // Add missing subject pills
+  subjects.forEach(s => {
+    if (!existingFilters.includes(s.id)) {
+      const pill = document.createElement('div');
+      pill.className = 'subject-pill';
+      pill.dataset.filter = s.id;
+      pill.innerHTML = `<span class="pill-dot" style="background:${s.color}"></span>${s.emoji||''} ${s.name}`;
+      pill.onclick = function() { setFilter(s.id, this); };
+      row.appendChild(pill);
+    }
+  });
+
+  renderHistoryList();
+}
+
+function renderHistoryList() {
+  const filtered = activeFilter === 'all'
+    ? [...sessions]
+    : sessions.filter(s => s.subjectId === activeFilter);
+
+  filtered.sort((a,b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+  document.getElementById('history-count').textContent = filtered.length + ' sesion' + (filtered.length !== 1 ? 'es' : '');
+
+  const el = document.getElementById('history-list');
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">No hay sesiones aún.<br>¡Empieza a registrar tu estudio!</div></div>`;
+    return;
+  }
+
+  el.innerHTML = filtered.map(s => {
+    const sub = getSubject(s.subjectId);
+    if (!sub) return '';
+    return `<div class="session-item">
+      <div class="session-color" style="background:${sub.color}"></div>
+      <div class="session-body">
+        <div class="session-subject">${sub.emoji||'📖'} ${sub.name}</div>
+        <div class="session-meta">${fmtDate(s.date)}</div>
+        ${s.notes ? `<div class="session-notes">${escHtml(s.notes)}</div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="session-duration">${fmtDuration(s.duration)}</div>
+        <button class="session-del" onclick="deleteSession('${s.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deleteSession(id) {
+  if (!confirm('¿Eliminar esta sesión?')) return;
+  sessions = sessions.filter(s => s.id !== id);
+  saveAll();
+  renderHistory();
+}
+
+function escHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ═══════════════════════════════════════════════
+//  SUBJECTS
+// ═══════════════════════════════════════════════
+
+function renderSubjects() {
+  document.getElementById('subjects-count').textContent = subjects.length + ' asignatura' + (subjects.length !== 1 ? 's' : '');
+  const el = document.getElementById('subject-list');
+  if (!subjects.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📚</div><div class="empty-text">Añade tus asignaturas para<br>empezar a registrar sesiones.</div></div>`;
+    return;
+  }
+  el.innerHTML = subjects.map(s => {
+    const mins = totalMinutes(sessions.filter(x => x.subjectId === s.id));
+    const count = sessions.filter(x => x.subjectId === s.id).length;
+    return `<div class="subject-item" onclick="openEditSubject('${s.id}')">
+      <div class="subject-color-dot" style="background:${s.color}"></div>
+      <div class="subject-name">${s.emoji||'📖'} ${s.name}</div>
+      <div class="subject-stats">${fmtDuration(mins)}<br><span style="font-size:10px">${count} sesiones</span></div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  MODAL – ADD / EDIT SUBJECT
+// ═══════════════════════════════════════════════
+
+let selectedColor = COLORS[0];
+
+function buildColorGrid(selected) {
+  const grid = document.getElementById('color-grid');
+  grid.innerHTML = COLORS.map(c => `
+    <div class="color-swatch ${c === selected ? 'selected' : ''}" style="background:${c}" onclick="selectColor('${c}',this)"></div>
+  `).join('');
+  selectedColor = selected;
+}
+
+function selectColor(c, el) {
+  selectedColor = c;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function openAddSubject() {
+  document.getElementById('edit-subject-id').value = '';
+  document.getElementById('new-subject-name').value = '';
+  document.getElementById('new-subject-emoji').value = '';
+  document.getElementById('modal-subject-title').textContent = 'Nueva asignatura';
+  document.getElementById('modal-delete-btn').style.display = 'none';
+  buildColorGrid(COLORS[Math.floor(Math.random() * COLORS.length)]);
+  document.getElementById('modal-subject').classList.add('open');
+}
+
+function openEditSubject(id) {
+  const s = getSubject(id);
+  if (!s) return;
+  document.getElementById('edit-subject-id').value = id;
+  document.getElementById('new-subject-name').value = s.name;
+  document.getElementById('new-subject-emoji').value = s.emoji || '';
+  document.getElementById('modal-subject-title').textContent = 'Editar asignatura';
+  document.getElementById('modal-delete-btn').style.display = 'block';
+  buildColorGrid(s.color);
+  document.getElementById('modal-subject').classList.add('open');
+}
+
+function saveSubject() {
+  const name = document.getElementById('new-subject-name').value.trim();
+  const emoji = document.getElementById('new-subject-emoji').value.trim();
+  const editId = document.getElementById('edit-subject-id').value;
+
+  if (!name) { showToast('Escribe el nombre de la asignatura', true); return; }
+
+  if (editId) {
+    const s = getSubject(editId);
+    if (s) { s.name = name; s.emoji = emoji; s.color = selectedColor; }
+  } else {
+    subjects.push({ id: genId(), name, emoji, color: selectedColor });
+  }
+
+  saveAll();
+  closeModalEl();
+  showToast(editId ? 'Asignatura actualizada ✓' : 'Asignatura creada ✓');
+  if (currentPage === 'subjects') renderSubjects();
+  if (currentPage === 'log') renderLogForm();
+}
+
+function deleteSubjectModal() {
+  const id = document.getElementById('edit-subject-id').value;
+  const count = sessions.filter(s => s.subjectId === id).length;
+  const msg = count > 0
+    ? `¿Eliminar esta asignatura? Se borrarán también ${count} sesión(es) asociada(s).`
+    : '¿Eliminar esta asignatura?';
+  if (!confirm(msg)) return;
+  sessions = sessions.filter(s => s.subjectId !== id);
+  subjects = subjects.filter(s => s.id !== id);
+  saveAll();
+  closeModalEl();
+  showToast('Asignatura eliminada');
+  if (currentPage === 'subjects') renderSubjects();
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-subject')) closeModalEl();
+}
+function closeModalEl() {
+  document.getElementById('modal-subject').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+
+let toastTimer;
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); }, 2500);
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+
+function init() {
+  renderDashboard();
+  renderLogForm();
+}
+
+// Keyboard dismiss on mobile
+document.addEventListener('touchstart', e => {
+  if (!e.target.closest('input,select,textarea,button,.color-swatch')) {
+    document.activeElement.blur();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

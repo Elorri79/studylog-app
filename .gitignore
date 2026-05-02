@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build
+www/
+android/app/build/
+android/.gradle/
+android/build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# APK (keep bin/ for prebuilt, but ignore most)
+*.apk
+!bin/*.apk
+
+# Environment
+.env
+.env.local
