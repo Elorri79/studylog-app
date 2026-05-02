@@ -11,6 +11,12 @@ StudyLog es una PWA/web app móvil para Android que permite:
 - Estadísticas y gráficos de progreso
 - Almacenamiento 100% local (localStorage)
 
+## 📸 Capturas de pantalla
+
+| Dashboard | Registro de sesiones | Crear asignatura |
+|:---------:|:-------------------:|:----------------:|
+| ![Dashboard](assets/images/dashboard.jpg) | ![Registro](assets/images/registro-sesiones.jpg) | ![Crear](assets/images/crear-asignatura.jpg) |
+
 ## 🐛 Bug corregido
 
 **Bug de zona horaria en la racha:** Las funciones `today()`, `addDays()` y `weekStart()` usaban `toISOString()` (fecha UTC) en lugar de getters de fecha local. Esto causaba que estudiar de noche (23:00+ en UTC+1) guardara la sesión como "día siguiente", rompiendo la racha.
