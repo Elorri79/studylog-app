@@ -13,7 +13,7 @@ StudyLog es una PWA/web app móvil para Android que permite:
 
 ## 📸 Capturas de pantalla
 
-| Dashboard | Registro de sesiones | Crear asignatura |
+| Crear asignaturas | Registro de sesiones | Dashboard |
 |:---------:|:-------------------:|:----------------:|
 | ![Dashboard](assets/images/dashboard.jpg) | ![Registro](assets/images/registro-sesiones.jpg) | ![Crear](assets/images/crear-asignatura.jpg) |
 
